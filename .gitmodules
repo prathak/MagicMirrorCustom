@@ -1,0 +1,6 @@
+[submodule "MMM-AccuWeatherForecastDeluxe"]
+	path = MMM-AccuWeatherForecastDeluxe
+	url = https://github.com/ORIGINAL/MMM-AccuWeatherForecastDeluxe
+[submodule "MMM-MyMonthlyCalendar"]
+	path = MMM-MyMonthlyCalendar
+	url = https://github.com/ORIGINAL/MMM-MyMonthlyCalendar

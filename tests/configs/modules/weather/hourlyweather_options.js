@@ -1,4 +1,6 @@
 let config = {
+	address: "0.0.0.0",
+	ipWhitelist: [],
 	timeFormat: 12,
 
 	modules: [
@@ -6,9 +8,11 @@ let config = {
 			module: "weather",
 			position: "bottom_bar",
 			config: {
+				lat: 48.14,
+				lon: 11.58,
 				type: "hourly",
-				location: "Berlin",
-				mockData: '"#####WEATHERDATA#####"',
+				weatherProvider: "openweathermap",
+				apiKey: "test-api-key",
 				hourlyForecastIncrements: 2
 			}
 		}

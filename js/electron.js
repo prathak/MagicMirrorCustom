@@ -48,7 +48,7 @@ function createWindow () {
 	let electronOptionsDefaults = {
 		width: electronSize.width,
 		height: electronSize.height,
-		icon: "mm2.png",
+		icon: "favicon.svg",
 		x: 0,
 		y: 0,
 		darkTheme: true,
@@ -60,21 +60,30 @@ function createWindow () {
 		backgroundColor: "#000000"
 	};
 
-	/*
-	 * DEPRECATED: "kioskmode" backwards compatibility, to be removed
-	 * settings these options directly instead provides cleaner interface
-	 */
-	if (config.kioskmode) {
-		electronOptionsDefaults.kiosk = true;
-	} else {
-		electronOptionsDefaults.show = false;
-		electronOptionsDefaults.frame = false;
-		electronOptionsDefaults.transparent = true;
-		electronOptionsDefaults.hasShadow = false;
-		electronOptionsDefaults.fullscreen = true;
-	}
+	electronOptionsDefaults.show = false;
+	electronOptionsDefaults.frame = false;
+	electronOptionsDefaults.transparent = true;
+	electronOptionsDefaults.hasShadow = false;
+	electronOptionsDefaults.fullscreen = true;
 
 	const electronOptions = Object.assign({}, electronOptionsDefaults, config.electronOptions);
+
+	if (process.env.MOCK_DATE !== undefined) {
+		// if we are running tests and we want to mock the current date
+		const fakeNow = new Date(process.env.MOCK_DATE).valueOf();
+		Date = class extends Date {
+			constructor (...args) {
+				if (args.length === 0) {
+					super(fakeNow);
+				} else {
+					super(...args);
+				}
+			}
+		};
+		const __DateNowOffset = fakeNow - Date.now();
+		const __DateNow = Date.now;
+		Date.now = () => __DateNow() + __DateNowOffset;
+	}
 
 	// Create the browser window.
 	mainWindow = new BrowserWindow(electronOptions);
@@ -85,7 +94,7 @@ function createWindow () {
 	 */
 
 	let prefix;
-	if ((config["tls"] !== null && config["tls"]) || config.useHttps) {
+	if ((config.tls !== null && config.tls) || config.useHttps) {
 		prefix = "https://";
 	} else {
 		prefix = "http://";
@@ -95,10 +104,10 @@ function createWindow () {
 	const port = process.env.MM_PORT || config.port;
 	mainWindow.loadURL(`${prefix}${address}:${port}`);
 
-	// Open the DevTools if run with "npm start dev"
+	// Open the DevTools if run with "node --run start:dev"
 	if (process.argv.includes("dev")) {
-		if (process.env.JEST_WORKER_ID !== undefined) {
-			// if we are running with jest
+		if (process.env.mmTestMode) {
+			// if we are running tests
 			const devtools = new BrowserWindow(electronOptions);
 			mainWindow.webContents.setDevToolsWebContents(devtools.webContents);
 		}
@@ -115,30 +124,14 @@ function createWindow () {
 		mainWindow = null;
 	});
 
-	if (config.kioskmode) {
-		mainWindow.on("blur", function () {
-			mainWindow.focus();
-		});
-
-		mainWindow.on("leave-full-screen", function () {
-			mainWindow.setFullScreen(true);
-		});
-
-		mainWindow.on("resize", function () {
-			setTimeout(function () {
-				mainWindow.reload();
-			}, 1000);
-		});
-	}
-
 	//remove response headers that prevent sites of being embedded into iframes if configured
 	mainWindow.webContents.session.webRequest.onHeadersReceived((details, callback) => {
 		let curHeaders = details.responseHeaders;
-		if (config["ignoreXOriginHeader"] || false) {
+		if (config.ignoreXOriginHeader || false) {
 			curHeaders = Object.fromEntries(Object.entries(curHeaders).filter((header) => !(/x-frame-options/i).test(header[0])));
 		}
 
-		if (config["ignoreContentSecurityPolicy"] || false) {
+		if (config.ignoreContentSecurityPolicy || false) {
 			curHeaders = Object.fromEntries(Object.entries(curHeaders).filter((header) => !(/content-security-policy/i).test(header[0])));
 		}
 
@@ -152,8 +145,8 @@ function createWindow () {
 
 // Quit when all windows are closed.
 app.on("window-all-closed", function () {
-	if (process.env.JEST_WORKER_ID !== undefined) {
-		// if we are running with jest
+	if (process.env.mmTestMode) {
+		// if we are running tests
 		app.quit();
 	} else {
 		createWindow();

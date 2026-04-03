@@ -1,0 +1,28 @@
+.MMM-AccuWeatherForecastDeluxe .module-content {
+    width: 350px; /* adjust this to taste */
+  }
+
+.CX3 {
+    --celllinecolor: rgba(255, 255, 255, 0.3);
+    --cellbgcolor: rgba(0, 0, 0, 0);
+    --cellheaderheight: 25px;
+    --cellfooterheight: 2px;
+    --defaultcolor: #FFF;
+    --eventheight: calc(var(--fontsize) + 4px);
+    --totalheight: calc(var(--eventheight) * var(--maxeventlines));
+    font-size: var(--fontsize);
+    color: var(--defaultcolor);
+    line-height: calc(var(--eventheight))
+}
+
+.CX3 .cellContainer .cell:nth-child(1) .cw {
+  display: none;
+}
+
+.CX3 .thisMonth {
+  background-color: rgba(0, 0, 0, 0);
+}
+
+.CX3 .cell.today {
+  border: 1px solid #ffffffec;
+}

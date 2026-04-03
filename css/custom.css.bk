@@ -1,0 +1,23 @@
+.region.top.right .container {
+    height: 100%;
+}
+
+.region.top.right .module.MMM-CalendarExt3Agenda {
+    height: 100%; /* Full height of the container */
+}
+
+.region.top.right .module.MMM-CalendarExt3Agenda .module-content {
+    height: 100%; /* Full height of its parent */
+    overflow-y: auto; /* Enable scrolling within this div if content is too long */
+}
+
+.region.top.right .module.MMM-CalendarExt3Agenda .module-content .bodice.CX3A_undefined.CX3A {
+    height: 100%; /* Full height of its parent */
+    overflow-y: auto; /* Enable scrolling within this div if content is too long */
+}
+
+.CX3A .agenda {
+    height: 100%;
+    max-height: 100%; /* Full height of its parent */
+    overflow-y: auto; /* Enable scrolling within this div if content is too long */
+}

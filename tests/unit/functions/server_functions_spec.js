@@ -1,33 +1,55 @@
-const { cors } = require("../../../js/server_functions");
+const { cors, getUserAgent, replaceSecretPlaceholder } = require("#server_functions");
 
 describe("server_functions tests", () => {
+	describe("The replaceSecretPlaceholder method", () => {
+		it("Calls string without secret placeholder", () => {
+			const teststring = "test string without secret placeholder";
+			const result = replaceSecretPlaceholder(teststring);
+			expect(result).toBe(teststring);
+		});
+
+		it("Calls string with 2 secret placeholders", () => {
+			const teststring = "test string with secret1=**SECRET_ONE** and secret2=**SECRET_TWO**";
+			process.env.SECRET_ONE = "secret1";
+			process.env.SECRET_TWO = "secret2";
+			const resultstring = `test string with secret1=${process.env.SECRET_ONE} and secret2=${process.env.SECRET_TWO}`;
+			const result = replaceSecretPlaceholder(teststring);
+			expect(result).toBe(resultstring);
+		});
+	});
+
 	describe("The cors method", () => {
 		let fetchResponse;
 		let fetchResponseHeadersGet;
-		let fetchResponseHeadersText;
+		let fetchResponseArrayBuffer;
 		let corsResponse;
 		let request;
-
 		let fetchMock;
 
 		beforeEach(() => {
-			fetchResponseHeadersGet = jest.fn(() => {});
-			fetchResponseHeadersText = jest.fn(() => {});
+			fetchResponseHeadersGet = vi.fn(() => {});
+			fetchResponseArrayBuffer = vi.fn(() => {});
 			fetchResponse = {
 				headers: {
 					get: fetchResponseHeadersGet
 				},
-				text: fetchResponseHeadersText
+				arrayBuffer: fetchResponseArrayBuffer,
+				ok: true
 			};
 
-			fetch = jest.fn();
+			fetch = vi.fn();
 			fetch.mockImplementation(() => fetchResponse);
 
 			fetchMock = fetch;
 
 			corsResponse = {
-				set: jest.fn(() => {}),
-				send: jest.fn(() => {})
+				set: vi.fn(() => {}),
+				send: vi.fn(() => {}),
+				status: vi.fn(function (code) {
+					this.statusCode = code;
+					return this;
+				}),
+				json: vi.fn(() => {})
 			};
 
 			request = {
@@ -73,34 +95,32 @@ describe("server_functions tests", () => {
 
 		it("Sends correct data from response", async () => {
 			const responseData = "some data";
-			fetchResponseHeadersText.mockImplementation(() => responseData);
+			const encoder = new TextEncoder();
+			const arrayBuffer = encoder.encode(responseData).buffer;
+			fetchResponseArrayBuffer.mockImplementation(() => arrayBuffer);
 
 			let sentData;
-			corsResponse.send = jest.fn((input) => {
+			corsResponse.send = vi.fn((input) => {
 				sentData = input;
 			});
 
 			await cors(request, corsResponse);
 
-			expect(fetchResponseHeadersText.mock.calls).toHaveLength(1);
-			expect(sentData).toBe(responseData);
+			expect(fetchResponseArrayBuffer.mock.calls).toHaveLength(1);
+			expect(sentData).toEqual(Buffer.from(arrayBuffer));
 		});
 
 		it("Sends error data from response", async () => {
 			const error = new Error("error data");
-			fetchResponseHeadersText.mockImplementation(() => {
+			fetchResponseArrayBuffer.mockImplementation(() => {
 				throw error;
-			});
-
-			let sentData;
-			corsResponse.send = jest.fn((input) => {
-				sentData = input;
 			});
 
 			await cors(request, corsResponse);
 
-			expect(fetchResponseHeadersText.mock.calls).toHaveLength(1);
-			expect(sentData).toBe(error);
+			expect(fetchResponseArrayBuffer.mock.calls).toHaveLength(1);
+			expect(corsResponse.status).toHaveBeenCalledWith(500);
+			expect(corsResponse.json).toHaveBeenCalledWith({ error: error.message });
 		});
 
 		it("Fetches with user agent by default", async () => {
@@ -141,6 +161,25 @@ describe("server_functions tests", () => {
 			expect(corsResponse.set.mock.calls[1][1]).toBe("value1");
 			expect(corsResponse.set.mock.calls[2][0]).toBe("header2");
 			expect(corsResponse.set.mock.calls[2][1]).toBe("value2");
+		});
+
+		it("Gets User-Agent from configuration", () => {
+			const previousConfig = global.config;
+			global.config = {};
+			let userAgent;
+
+			userAgent = getUserAgent();
+			expect(userAgent).toContain("Mozilla/5.0 (Node.js ");
+
+			global.config.userAgent = "Mozilla/5.0 (Foo)";
+			userAgent = getUserAgent();
+			expect(userAgent).toBe("Mozilla/5.0 (Foo)");
+
+			global.config.userAgent = () => "Mozilla/5.0 (Bar)";
+			userAgent = getUserAgent();
+			expect(userAgent).toBe("Mozilla/5.0 (Bar)");
+
+			global.config = previousConfig;
 		});
 	});
 });
